@@ -1,0 +1,18 @@
+<resources>
+    <string name="app_name">Oliver</string>
+    <string name="auth_subtitle">Your 3D AI studio companion with synced memory and live multimodal perception.</string>
+    <string name="auth_sign_in_google">Sign in with Google</string>
+    <string name="auth_privacy_note">Your conversations and memories stay scoped privately to your Google account.</string>
+    <string name="auth_cancelled_message">Sign-in was cancelled. Please select an account to continue.</string>
+    <string name="nav_studio">Studio</string>
+    <string name="nav_perception">Vision</string>
+    <string name="nav_memories">Memory</string>
+    <string name="nav_settings">Settings</string>
+    <string name="chat_placeholder">Message Oliver…</string>
+    <string name="send_message">Send message</string>
+    <string name="toggle_voice">Toggle voice</string>
+    <string name="open_chat">Open conversation</string>
+    <string name="onboarding_title">Meet Oliver</string>
+    <string name="onboarding_body">Tap Oliver to interact in 3D, drag to orbit the studio camera, speak live, or share photos via Vision.</string>
+    <string name="onboarding_dismiss">Enter Studio</string>
+</resources>

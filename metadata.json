@@ -1,0 +1,6 @@
+{
+  "name": "Oliver",
+  "description": "Immersive 3D AI companion Android application powered by Gemini and hybrid cloud/local memory.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

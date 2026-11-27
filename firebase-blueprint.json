@@ -1,0 +1,239 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated user profile, companion customization, voice, AI, memory, privacy, environment, and performance preferences.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the owner."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "User display name shown in Oliver companion settings."
+        },
+        "preferredLanguage": {
+          "type": "string",
+          "description": "BCP-47 language code for multilingual expansion (initially 'en')."
+        },
+        "aiModelTier": {
+          "type": "string",
+          "enum": ["GENERAL", "FAST", "COMPLEX", "THINKING", "LIVE"],
+          "description": "Preferred Gemini intelligence routing tier."
+        },
+        "characterOutfit": {
+          "type": "string",
+          "enum": ["STUDIO_CASUAL", "CYBER_JACKET", "ACADEMIC_COAT", "LOUNGE_KNIT"],
+          "description": "Selected 3D character outfit preset."
+        },
+        "environmentPreset": {
+          "type": "string",
+          "enum": ["ADAPTIVE_STUDIO", "SUNLIT_LOFT", "MIDNIGHT_OBSERVATORY", "ZEN_GARDEN"],
+          "description": "Selected virtual environment preset."
+        },
+        "performanceQuality": {
+          "type": "string",
+          "enum": ["ULTRA", "BALANCED", "BATTERY_SAVER"],
+          "description": "Rendering and telemetry quality profile."
+        },
+        "voiceEnabled": {
+          "type": "boolean",
+          "description": "Whether spoken voice responses are enabled."
+        },
+        "voicePitch": {
+          "type": "number",
+          "description": "Voice pitch multiplier (0.5 to 2.0)."
+        },
+        "voiceSpeed": {
+          "type": "number",
+          "description": "Voice speech rate multiplier (0.5 to 2.0)."
+        },
+        "memoryPersistenceEnabled": {
+          "type": "boolean",
+          "description": "Whether Oliver saves durable memory items and cloud conversation history."
+        },
+        "cameraPerceptionEnabled": {
+          "type": "boolean",
+          "description": "Whether user permits camera visual perception inside the Perception module."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "displayName",
+        "preferredLanguage",
+        "aiModelTier",
+        "characterOutfit",
+        "environmentPreset",
+        "performanceQuality",
+        "voiceEnabled",
+        "voicePitch",
+        "voiceSpeed",
+        "memoryPersistenceEnabled",
+        "cameraPerceptionEnabled",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "MemoryItem": {
+      "title": "MemoryItem",
+      "description": "Structured user-inspectable memory entry for Oliver (preferences, projects, facts, session summaries).",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string"
+        },
+        "category": {
+          "type": "string",
+          "enum": ["PREFERENCE", "PROJECT", "FACT", "SESSION_SUMMARY"]
+        },
+        "title": {
+          "type": "string"
+        },
+        "content": {
+          "type": "string"
+        },
+        "importance": {
+          "type": "integer"
+        },
+        "source": {
+          "type": "string",
+          "enum": ["CONVERSATION", "USER_ADDED", "SUMMARIZER"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "userId",
+        "category",
+        "title",
+        "content",
+        "importance",
+        "source",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ConversationSession": {
+      "title": "ConversationSession",
+      "description": "Cloud-synced conversation session metadata and rolling summary.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "summary": {
+          "type": "string"
+        },
+        "lastEmotion": {
+          "type": "string",
+          "enum": ["NEUTRAL", "HAPPY", "CURIOUS", "CONFUSED", "SURPRISED", "EMPATHETIC", "SAD", "CALM", "EXCITED", "SHY"]
+        },
+        "messageCount": {
+          "type": "integer"
+        },
+        "modelUsed": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "userId",
+        "title",
+        "summary",
+        "lastEmotion",
+        "messageCount",
+        "modelUsed",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ConversationMessage": {
+      "title": "ConversationMessage",
+      "description": "Cloud-synced conversation turn message.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string"
+        },
+        "role": {
+          "type": "string",
+          "enum": ["USER", "OLIVER", "SYSTEM_SUMMARY"]
+        },
+        "text": {
+          "type": "string"
+        },
+        "modelId": {
+          "type": "string"
+        },
+        "emotion": {
+          "type": "string"
+        },
+        "hasAttachment": {
+          "type": "boolean"
+        },
+        "summarized": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "userId",
+        "role",
+        "text",
+        "modelId",
+        "emotion",
+        "hasAttachment",
+        "summarized",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Owner-isolated user preferences and Oliver companion settings."
+    },
+    "/users/{userId}/memories/{memoryId}": {
+      "schema": { "$ref": "#/entities/MemoryItem" },
+      "description": "Owner-isolated companion memories and session summaries."
+    },
+    "/users/{userId}/conversations/{sessionId}": {
+      "schema": { "$ref": "#/entities/ConversationSession" },
+      "description": "Owner-isolated conversation session summaries."
+    },
+    "/users/{userId}/conversations/{sessionId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/ConversationMessage" },
+      "description": "Owner-isolated conversation turn history."
+    }
+  }
+}

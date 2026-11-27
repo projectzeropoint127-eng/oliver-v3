@@ -1,0 +1,212 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: deny all reads and writes unless explicitly matched below.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidUserProfile(data) {
+      return data.userId is string &&
+             data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.displayName is string &&
+             data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+             data.preferredLanguage is string &&
+             data.preferredLanguage.size() >= 2 && data.preferredLanguage.size() <= 16 &&
+             data.aiModelTier in ['GENERAL', 'FAST', 'COMPLEX', 'THINKING', 'LIVE'] &&
+             data.characterOutfit in ['STUDIO_CASUAL', 'CYBER_JACKET', 'ACADEMIC_COAT', 'LOUNGE_KNIT'] &&
+             data.environmentPreset in ['ADAPTIVE_STUDIO', 'SUNLIT_LOFT', 'MIDNIGHT_OBSERVATORY', 'ZEN_GARDEN'] &&
+             data.performanceQuality in ['ULTRA', 'BALANCED', 'BATTERY_SAVER'] &&
+             data.voiceEnabled is bool &&
+             data.voicePitch is number && data.voicePitch >= 0.5 && data.voicePitch <= 2.0 &&
+             data.voiceSpeed is number && data.voiceSpeed >= 0.5 && data.voiceSpeed <= 2.0 &&
+             data.memoryPersistenceEnabled is bool &&
+             data.cameraPerceptionEnabled is bool &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidMemoryItem(data) {
+      return data.userId is string &&
+             data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.category in ['PREFERENCE', 'PROJECT', 'FACT', 'SESSION_SUMMARY'] &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+             data.content is string && data.content.size() >= 1 && data.content.size() <= 2000 &&
+             data.importance is int && data.importance >= 1 && data.importance <= 5 &&
+             data.source in ['CONVERSATION', 'USER_ADDED', 'SUMMARIZER'] &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidConversationSession(data) {
+      return data.userId is string &&
+             data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+             data.summary is string && data.summary.size() <= 4000 &&
+             data.lastEmotion in ['NEUTRAL', 'HAPPY', 'CURIOUS', 'CONFUSED', 'SURPRISED', 'EMPATHETIC', 'SAD', 'CALM', 'EXCITED', 'SHY'] &&
+             data.messageCount is int && data.messageCount >= 0 && data.messageCount <= 100000 &&
+             data.modelUsed is string && data.modelUsed.size() >= 1 && data.modelUsed.size() <= 64 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidConversationMessage(data) {
+      return data.userId is string &&
+             data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.role in ['USER', 'OLIVER', 'SYSTEM_SUMMARY'] &&
+             data.text is string && data.text.size() >= 1 && data.text.size() <= 8000 &&
+             data.modelId is string && data.modelId.size() >= 1 && data.modelId.size() <= 64 &&
+             data.emotion is string && data.emotion.size() >= 1 && data.emotion.size() <= 32 &&
+             data.hasAttachment is bool &&
+             data.summarized is bool &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll([
+                         'userId', 'displayName', 'preferredLanguage', 'aiModelTier',
+                         'characterOutfit', 'environmentPreset', 'performanceQuality',
+                         'voiceEnabled', 'voicePitch', 'voiceSpeed',
+                         'memoryPersistenceEnabled', 'cameraPerceptionEnabled',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'displayName', 'preferredLanguage', 'aiModelTier',
+                         'characterOutfit', 'environmentPreset', 'performanceQuality',
+                         'voiceEnabled', 'voicePitch', 'voiceSpeed',
+                         'memoryPersistenceEnabled', 'cameraPerceptionEnabled',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidUserProfile(incoming());
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidUserProfile(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'displayName', 'preferredLanguage', 'aiModelTier',
+                         'characterOutfit', 'environmentPreset', 'performanceQuality',
+                         'voiceEnabled', 'voicePitch', 'voiceSpeed',
+                         'memoryPersistenceEnabled', 'cameraPerceptionEnabled',
+                         'updatedAt'
+                       ]);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      match /memories/{memoryId} {
+        allow get: if isOwner(userId) && isValidId(memoryId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(memoryId) &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().keys().hasAll([
+                           'userId', 'category', 'title', 'content',
+                           'importance', 'source', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'category', 'title', 'content',
+                           'importance', 'source', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidMemoryItem(incoming());
+
+        allow update: if isOwner(userId) &&
+                         isValidId(memoryId) &&
+                         isValidMemoryItem(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'category', 'title', 'content', 'importance', 'updatedAt'
+                         ]);
+
+        allow delete: if isOwner(userId) && isValidId(memoryId);
+      }
+
+      match /conversations/{sessionId} {
+        allow get: if isOwner(userId) && isValidId(sessionId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(sessionId) &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().keys().hasAll([
+                           'userId', 'title', 'summary', 'lastEmotion',
+                           'messageCount', 'modelUsed', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'title', 'summary', 'lastEmotion',
+                           'messageCount', 'modelUsed', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidConversationSession(incoming());
+
+        allow update: if isOwner(userId) &&
+                         isValidId(sessionId) &&
+                         isValidConversationSession(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'title', 'summary', 'lastEmotion', 'messageCount', 'modelUsed', 'updatedAt'
+                         ]);
+
+        allow delete: if isOwner(userId) && isValidId(sessionId);
+
+        match /messages/{messageId} {
+          allow get: if isOwner(userId) && isValidId(sessionId) && isValidId(messageId);
+          allow list: if isOwner(userId) && isValidId(sessionId);
+
+          allow create: if isOwner(userId) &&
+                           isValidId(sessionId) &&
+                           isValidId(messageId) &&
+                           incoming().userId == request.auth.uid &&
+                           incoming().keys().hasAll([
+                             'userId', 'role', 'text', 'modelId',
+                             'emotion', 'hasAttachment', 'summarized', 'createdAt'
+                           ]) &&
+                           incoming().keys().hasOnly([
+                             'userId', 'role', 'text', 'modelId',
+                             'emotion', 'hasAttachment', 'summarized', 'createdAt'
+                           ]) &&
+                           isValidConversationMessage(incoming());
+
+          allow update: if isOwner(userId) &&
+                           isValidId(sessionId) &&
+                           isValidId(messageId) &&
+                           isValidConversationMessage(incoming()) &&
+                           incoming().userId == existing().userId &&
+                           incoming().createdAt == existing().createdAt &&
+                           incoming().diff(existing()).affectedKeys().hasOnly(['summarized']);
+
+          allow delete: if isOwner(userId) && isValidId(sessionId) && isValidId(messageId);
+        }
+      }
+    }
+  }
+}
